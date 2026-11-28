@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SDG 13 기후행동 실천 웹서비스: 내 하루 탄소발자국을 계산하고, 줄이는 방법을 시뮬레이션하고, 7일 챌린지로 습관을 만들어요.">
+<title>탄소 다이어트 | 내 하루 탄소발자국 & 7일 챌린지</title>
+<style>
+  :root {
+    --g900: #0f3d24;
+    --g800: #14532d;
+    --g700: #15803d;
+    --g600: #16a34a;
+    --g500: #22c55e;
+    --g200: #bbf7d0;
+    --g100: #dcfce7;
+    --g50: #f0fdf4;
+    --amber: #f59e0b;
+    --amber-d: #b45309;
+    --red: #dc2626;
+    --ink: #1f2937;
+    --sub: #6b7280;
+    --line: #e5e7eb;
+    --white: #fff;
+    --r: 20px;
+    --shadow: 0 10px 30px rgba(15, 61, 36, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    background: radial-gradient(1200px 500px at 10% -10%, var(--g100), transparent 60%),
+                radial-gradient(900px 400px at 110% 10%, #fef9c3, transparent 55%),
+                #f8faf9;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px 56px; }
+
+  /* ---------- 상단 내비게이션 ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(248, 250, 249, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+  .logo { font-weight: 800; color: var(--g800); white-space: nowrap; font-size: 1.05rem; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    border: none; background: transparent; padding: 8px 14px; border-radius: 999px;
+    font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--sub); cursor: pointer; white-space: nowrap;
+  }
+  .tab:hover { background: var(--g50); color: var(--g800); }
+  .tab.active { background: var(--g700); color: var(--white); }
+
+  /* ---------- 히어로 ---------- */
+  .hero {
+    margin-top: 20px;
+    background: linear-gradient(135deg, var(--g800), var(--g600) 60%, var(--g500));
+    color: var(--white);
+    border-radius: 28px;
+    padding: 36px 32px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "🌍"; position: absolute; right: -10px; bottom: -40px; font-size: 180px; opacity: 0.15;
+  }
+  .pill { display: inline-block; background: rgba(255,255,255,0.18); padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+  .hero h1 { margin: 12px 0 8px; font-size: 2.1rem; line-height: 1.25; }
+  .hero p { margin: 0; max-width: 620px; opacity: 0.95; }
+  .mission {
+    margin-top: 20px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; max-width: 620px;
+  }
+  .mission .ico { font-size: 1.6rem; }
+  .mission small { display: block; opacity: 0.85; font-size: 0.8rem; }
+  .mission b { font-size: 1rem; }
+
+  /* ---------- 공통 카드 ---------- */
+  .panel { display: none; animation: fade 0.35s ease; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card { background: var(--white); border-radius: var(--r); box-shadow: var(--shadow); padding: 24px; margin-top: 20px; }
+  .card h2 { margin: 0 0 6px; font-size: 1.25rem; color: var(--g900); }
+  .card .desc { margin: 0 0 18px; color: var(--sub); font-size: 0.93rem; }
+  .hidden { display: none !important; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 680px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .hero { padding: 28px 22px; }
+    .hero h1 { font-size: 1.6rem; }
+    .logo span { display: none; }
+  }
+
+  /* ---------- 입력 ---------- */
+  .group { background: var(--g50); border-radius: 16px; padding: 16px; }
+  .group h3 { margin: 0 0 12px; font-size: 1rem; color: var(--g700); }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 4px; }
+  .field output { font-weight: 800; color: var(--g900); }
+  input[type="range"] { width: 100%; accent-color: var(--g600); }
+
+  .btn {
+    border: none; border-radius: 14px; padding: 14px 20px; font: inherit; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: transform 0.08s ease, background 0.2s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-main { background: var(--g600); color: var(--white); }
+  .btn-main:hover:not(:disabled) { background: var(--g700); }
+  .btn-soft { background: var(--g100); color: var(--g900); }
+  .btn-soft:hover:not(:disabled) { background: var(--g200); }
+  .btn-gray { background: var(--line); color: var(--ink); }
+  .btn-red { background: var(--red); color: var(--white); }
+  .btn-block { width: 100%; margin-top: 20px; }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .row-btns .btn { flex: 1; min-width: 170px; }
+  .note { margin-top: 10px; font-size: 0.9rem; color: var(--g700); min-height: 1.3em; }
+
+  /* ---------- 결과 ---------- */
+  .result-top { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 680px) { .result-top { grid-template-columns: 1fr; } }
+  .donut { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+  .donut svg { transform: rotate(-90deg); }
+  .donut .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .donut .num { font-size: 2.4rem; font-weight: 800; color: var(--g900); line-height: 1.1; }
+  .donut .unit { font-size: 0.82rem; color: var(--sub); }
+  .grade { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 800; margin-bottom: 10px; }
+  .grade.good { background: var(--g100); color: var(--g900); }
+  .grade.mid { background: #fef3c7; color: #92400e; }
+  .grade.bad { background: #fee2e2; color: #991b1b; }
+  .legend-row { display: grid; grid-template-columns: 16px 82px 1fr 112px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 0.93rem; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .track { background: var(--line); border-radius: 999px; height: 12px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; width: 0; transition: width 0.7s ease; }
+  .val { text-align: right; font-weight: 700; white-space: nowrap; }
+  .equiv { margin-top: 18px; }
+  .equiv .item { background: var(--g50); border-radius: 14px; padding: 14px; text-align: center; }
+  .equiv .big { font-size: 1.35rem; font-weight: 800; color: var(--g800); }
+  .equiv .small { font-size: 0.83rem; color: var(--sub); }
+  .tips { margin: 0; padding-left: 20px; }
+  .tips li { margin-bottom: 6px; }
+
+  /* ---------- 시뮬레이터 ---------- */
+  .opt {
+    display: flex; gap: 12px; align-items: center; padding: 14px; border: 2px solid var(--line); border-radius: 14px;
+    margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+  }
+  .opt:hover { border-color: var(--g200); }
+  .opt.on { border-color: var(--g600); background: var(--g50); }
+  .opt input { width: 20px; height: 20px; accent-color: var(--g600); flex: none; }
+  .opt .t { flex: 1; }
+  .opt .s { font-weight: 800; color: var(--g700); white-space: nowrap; }
+  .compare { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; text-align: center; margin-top: 8px; }
+  .compare .box { background: var(--g50); border-radius: 16px; padding: 16px; }
+  .compare .box.after { background: var(--g700); color: var(--white); }
+  .compare .k { font-size: 0.85rem; opacity: 0.85; }
+  .compare .v { font-size: 1.8rem; font-weight: 800; }
+  .compare .arrow { font-size: 1.6rem; color: var(--g600); }
+  .save-strip { margin-top: 14px; background: #fef9c3; border-radius: 14px; padding: 14px; text-align: center; font-weight: 700; color: #713f12; }
+  .empty { text-align: center; color: var(--sub); padding: 28px 8px; }
+
+  /* ---------- 다짐 ---------- */
+  .check {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--g50);
+    margin-bottom: 8px; cursor: pointer;
+  }
+  .check input { width: 20px; height: 20px; accent-color: var(--g600); }
+
+  /* ---------- 챌린지 ---------- */
+  .stat { background: var(--g50); border-radius: 16px; padding: 16px; text-align: center; }
+  .stat .k { font-size: 0.85rem; color: var(--sub); }
+  .stat .v { font-size: 1.5rem; font-weight: 800; color: var(--g900); }
+  .stat .v.down { color: var(--g600); }
+  .stat .v.up { color: var(--red); }
+  .progress { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 18px 0 6px; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--g500), var(--g700)); width: 0; transition: width 0.7s ease; }
+  .week { display: flex; align-items: flex-end; gap: 10px; height: 210px; padding: 16px 6px 0; border-bottom: 2px solid var(--line); margin-top: 12px; }
+  .wcol { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .wcol .v { font-size: 0.78rem; font-weight: 800; color: var(--g900); margin-bottom: 4px; }
+  .wcol .b { width: 100%; max-width: 54px; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, var(--g500), var(--g700)); transition: height 0.7s ease; }
+  .wcol .b.today { background: linear-gradient(180deg, var(--amber), var(--amber-d)); }
+  .wlabels { display: flex; gap: 10px; padding: 6px 6px 0; }
+  .wlabels span { flex: 1; text-align: center; font-size: 0.78rem; color: var(--sub); }
+  .congrats { background: linear-gradient(135deg, #fef9c3, var(--g100)); border-radius: 16px; padding: 14px; text-align: center; font-weight: 800; color: var(--g900); margin-bottom: 16px; }
+  .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .badge { border-radius: 16px; padding: 16px 12px; text-align: center; background: var(--g50); border: 2px solid var(--g200); }
+  .badge.locked { background: #f3f4f6; border-color: var(--line); filter: grayscale(1); opacity: 0.55; }
+  .badge .e { font-size: 2rem; }
+  .badge .n { font-weight: 800; font-size: 0.92rem; color: var(--g900); }
+  .badge .h { font-size: 0.78rem; color: var(--sub); }
+  .confirm { margin-top: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; padding: 14px; }
+  .confirm p { margin: 0 0 10px; color: #991b1b; font-weight: 700; }
+  .confirm .row-btns { margin-top: 0; }
+
+  /* ---------- 퀴즈 ---------- */
+  .qnum { font-size: 0.85rem; font-weight: 700; color: var(--g700); }
+  .qtext { font-size: 1.1rem; font-weight: 800; margin: 6px 0 14px; }
+  .choice {
+    display: block; width: 100%; text-align: left; border: 2px solid var(--line); background: var(--white); border-radius: 14px;
+    padding: 13px 16px; margin-bottom: 10px; font: inherit; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--g500); }
+  .choice.correct { border-color: var(--g600); background: var(--g100); font-weight: 700; }
+  .choice.wrong { border-color: var(--red); background: #fee2e2; }
+  .choice:disabled { cursor: default; }
+  .explain { background: var(--g50); border-radius: 14px; padding: 14px; font-size: 0.92rem; margin-top: 4px; }
+  .qbar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+  .qbar > div { height: 100%; background: var(--g600); transition: width 0.4s ease; }
+  .score { text-align: center; padding: 10px 0; }
+  .score .big { font-size: 3rem; font-weight: 800; color: var(--g800); }
+
+  /* ---------- 소개 ---------- */
+  .sdg { display: flex; gap: 14px; align-items: flex-start; }
+  .sdg .n { flex: none; width: 56px; height: 56px; border-radius: 14px; background: #3f7e44; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+  .sdg.s12 .n { background: #bf8b2e; }
+  .facts li { margin-bottom: 8px; }
+  .src { font-size: 0.8rem; color: var(--sub); }
+
+  footer { text-align: center; margin-top: 32px; font-size: 0.8rem; color: var(--sub); }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--g900); color: #fff;
+    padding: 12px 18px; border-radius: 999px; font-weight: 700; font-size: 0.92rem; opacity: 0; transition: all 0.3s ease; pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">🌱 탄소 다이어트<span> · SDG 13</span></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="calc">계산하기</button>
+      <button class="tab" data-tab="sim">바꾸면?</button>
+      <button class="tab" data-tab="challenge">7일 챌린지</button>
+      <button class="tab" data-tab="quiz">기후 퀴즈</button>
+      <button class="tab" data-tab="about">SDG 13 알아보기</button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <span class="pill">🌍 SDG 13 기후행동 · SDG 12 지속가능한 소비</span>
+    <h1>보이지 않던 내 탄소,<br>숫자로 보고 7일 동안 줄여요</h1>
+    <p>오늘 하루를 입력하면 탄소발자국을 계산하고, 무엇을 바꾸면 얼마나 줄어드는지 보여줘요.
+      7일 챌린지로 기록하고 배지를 모으며 작은 습관을 만들어 보세요.</p>
+    <div class="mission">
+      <div class="ico">🎯</div>
+      <div><small>오늘의 기후 미션</small><b id="mission"></b></div>
+    </div>
+  </header>
+
+  <!-- ===================== 1. 계산하기 ===================== -->
+  <section class="panel active" id="panel-calc">
+    <div class="card">
+      <h2>📝 오늘 하루를 입력해 주세요</h2>
+      <p class="desc">슬라이더를 움직여 오늘 한 일을 입력하고 ‘계산하기’를 눌러 주세요.</p>
+      <div class="grid2">
+        <div class="group">
+          <h3>🚗 이동</h3>
+          <div class="field"><label for="car">자동차 이동 거리 <output id="carOut"></output></label><input type="range" id="car" min="0" max="100" value="0"></div>
+          <div class="field"><label for="transit">버스·지하철 이동 거리 <output id="transitOut"></output></label><input type="range" id="transit" min="0" max="100" value="0"></div>
+        </div>
+        <div class="group">
+          <h3>🍽️ 식사</h3>
+          <div class="field"><label for="meat">고기 메뉴를 먹은 끼니 <output id="meatOut"></output></label><input type="range" id="meat" min="0" max="3" value="0"></div>
+          <div class="field"><label for="veg">채식·고기 없는 끼니 <output id="vegOut"></output></label><input type="range" id="veg" min="0" max="3" value="0"></div>
+          <div class="field"><label for="delivery">배달 음식 주문 <output id="deliveryOut"></output></label><input type="range" id="delivery" min="0" max="3" value="0"></div>
+        </div>
+        <div class="group">
+          <h3>💡 전기</h3>
+          <div class="field"><label for="hvac">에어컨·전기 난방 사용 <output id="hvacOut"></output></label><input type="range" id="hvac" min="0" max="24" value="0"></div>
+          <div class="field"><label for="device">컴퓨터·스마트폰·TV 사용 <output id="deviceOut"></output></label><input type="range" id="device" min="0" max="24" value="0"></div>
+        </div>
+        <div class="group">
+          <h3>🥤 소비</h3>
+          <div class="field"><label for="cup">일회용 컵 사용 <output id="cupOut"></output></label><input type="range" id="cup" min="0" max="10" value="0"></div>
+          <div class="field"><label for="plastic">플라스틱 포장·비닐 사용 <output id="plasticOut"></output></label><input type="range" id="plastic" min="0" max="20" value="0"></div>
+        </div>
+      </div>
+      <button class="btn btn-main btn-block" id="calcBtn">계산하기</button>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h2>📊 오늘의 탄소발자국</h2>
+      <div class="result-top">
+        <div class="donut">
+          <svg width="200" height="200" viewBox="0 0 200 200" id="donutSvg"></svg>
+          <div class="center"><div class="num" id="totalNum">0.0</div><div class="unit">kg CO₂e</div></div>
+        </div>
+        <div>
+          <div class="grade" id="grade"></div>
+          <div id="legend"></div>
+        </div>
+      </div>
+      <div class="grid3 equiv">
+        <div class="item"><div class="big" id="eqYear">-</div><div class="small">이대로 1년을 보내면</div></div>
+        <div class="item"><div class="big" id="eqCar">-</div><div class="small">자동차로 달린 거리와 같아요</div></div>
+        <div class="item"><div class="big" id="eqCup">-</div><div class="small">일회용 컵 개수로 치면</div></div>
+      </div>
+      <div class="row-btns">
+        <button class="btn btn-soft" id="goSim">🔄 줄이는 방법 시뮬레이션</button>
+        <button class="btn btn-soft" id="copyBtn">📋 결과 복사해서 공유</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="tipCard">
+      <h2>💚 나에게 맞는 실천 팁</h2>
+      <p class="desc" id="tipIntro"></p>
+      <ul class="tips" id="tips"></ul>
+    </div>
+
+    <div class="card">
+      <h2>✅ 오늘 나의 실천 다짐</h2>
+      <p class="desc">오늘 실천했거나 실천할 다짐을 체크한 뒤 기록을 저장하세요.</p>
+      <div id="checklist"></div>
+      <button class="btn btn-main btn-block" id="saveBtn" disabled>💾 오늘 기록 저장하고 챌린지에 반영</button>
+      <div class="note" id="saveMsg">먼저 ‘계산하기’를 눌러 오늘 배출량을 확인해 주세요.</div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 바꾸면? ===================== -->
+  <section class="panel" id="panel-sim">
+    <div class="card">
+      <h2>🔄 이렇게 바꾸면 얼마나 줄어들까?</h2>
+      <p class="desc">오늘 입력한 생활을 바탕으로, 실천 항목을 고르면 줄어드는 양을 바로 계산해요.</p>
+      <div id="simBody"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. 7일 챌린지 ===================== -->
+  <section class="panel" id="panel-challenge">
+    <div class="card">
+      <h2>🏆 나의 7일 탄소 줄이기 챌린지</h2>
+      <p class="desc">매일 기록을 저장하면 최근 7일의 변화와 첫 기록 대비 감축률을 보여줘요.</p>
+      <div id="challengeBody"></div>
+    </div>
+    <div class="card">
+      <h2>🎖️ 실천 배지</h2>
+      <p class="desc">조건을 달성하면 배지가 열려요.</p>
+      <div class="badges" id="badges"></div>
+    </div>
+    <div class="card">
+      <h2>🗂️ 기록 관리</h2>
+      <p class="desc">기록은 이 브라우저에만 저장돼요. 회원가입은 필요 없어요.</p>
+      <button class="btn btn-gray" id="resetBtn">기록 초기화</button>
+      <div class="confirm hidden" id="confirmBox">
+        <p>저장된 모든 기록과 배지가 삭제돼요. 정말 초기화할까요?</p>
+        <div class="row-btns">
+          <button class="btn btn-red" id="confirmYes">네, 초기화할게요</button>
+          <button class="btn btn-gray" id="confirmNo">취소</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. 퀴즈 ===================== -->
+  <section class="panel" id="panel-quiz">
+    <div class="card">
+      <h2>🧠 기후 상식 퀴즈</h2>
+      <p class="desc">5문제를 풀고 기후위기 상식을 확인해 보세요. 모두 맞히면 배지를 받아요.</p>
+      <div id="quizBody"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 5. 소개 ===================== -->
+  <section class="panel" id="panel-about">
+    <div class="card">
+      <h2>🌍 왜 SDG 13 기후행동일까요?</h2>
+      <div class="sdg" style="margin-top:14px">
+        <div class="n">13</div>
+        <div><b>기후행동</b><br>기후변화와 그 영향에 대처하기 위해 긴급하게 행동하자는 목표예요. 이 서비스는 개인이 일상에서 배출을 확인하고 줄이도록 돕습니다.</div>
+      </div>
+      <div class="sdg s12" style="margin-top:14px">
+        <div class="n">12</div>
+        <div><b>지속가능한 소비와 생산</b><br>일회용품·배달·육류 소비처럼 매일의 소비 습관을 되돌아보게 합니다.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📌 알고 계셨나요?</h2>
+      <ul class="facts">
+        <li>2024년 전 지구 평균기온은 산업화 이전(1850~1900년)보다 약 <b>1.55℃</b> 높아, 관측 이래 가장 더운 해였어요. <span class="src">(세계기상기구 WMO, 2025)</span></li>
+        <li>2015~2024년은 관측 사상 <b>가장 더운 10년</b>이었어요. <span class="src">(WMO, 2025)</span></li>
+        <li>우리나라는 2030년까지 온실가스를 <b>2018년 대비 40%</b> 줄이는 목표를 세웠어요. <span class="src">(2030 국가 온실가스 감축목표)</span></li>
+        <li>하지만 2024년 배출량은 2018년보다 약 <b>12.8%</b> 줄어드는 데 그쳤어요. <span class="src">(온실가스종합정보센터 잠정치, 2025)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>🧮 계산 기준</h2>
+      <p class="desc" style="margin-bottom:8px">이 서비스의 배출계수는 교육용으로 정한 대략적인 추정치예요. 실제 배출량은 차종·전력·식단 등에 따라 달라질 수 있어요.</p>
+      <div id="factorTable"></div>
+    </div>
+  </section>
+
+  <footer>
+    ※ 계산값은 교육용으로 만든 대략적인 추정치이며, 실제 배출량과 다를 수 있습니다.<br>
+    Web:메이커스 1기 · SDG 13 기후행동 실천 웹서비스 「탄소 다이어트」
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ================= 배출계수 (교육용 대략적 추정치, kg CO2e) =================
+  const ITEMS = {
+    car:      { f: 0.17, unit: "km",  label: "자동차 1km" },
+    transit:  { f: 0.04, unit: "km",  label: "버스·지하철 1km" },
+    meat:     { f: 2.0,  unit: "끼",  label: "고기 메뉴 1끼" },
+    veg:      { f: 0.5,  unit: "끼",  label: "채식 메뉴 1끼" },
+    delivery: { f: 0.3,  unit: "회",  label: "배달 1회 (포장·운반)" },
+    hvac:     { f: 0.46, unit: "시간", label: "냉난방 1시간 (약 1kWh)" },
+    device:   { f: 0.03, unit: "시간", label: "전자기기 1시간" },
+    cup:      { f: 0.05, unit: "개",  label: "일회용 컵 1개" },
+    plastic:  { f: 0.04, unit: "개",  label: "플라스틱 포장·비닐 1개" }
+  };
+  const CATS = [
+    { key: "move",  name: "🚗 이동", color: "#16a34a", fields: ["car", "transit"] },
+    { key: "food",  name: "🍽️ 식사", color: "#f59e0b", fields: ["meat", "veg", "delivery"] },
+    { key: "power", name: "💡 전기", color: "#0ea5e9", fields: ["hvac", "device"] },
+    { key: "goods", name: "🥤 소비", color: "#a855f7", fields: ["cup", "plastic"] }
+  ];
+  const TIPS = {
+    move:  ["가까운 거리는 걷거나 자전거를 이용해 보세요.", "자동차 대신 버스·지하철을 타면 같은 거리에서 배출이 크게 줄어요.", "차를 꼭 써야 한다면 일정을 묶어 이동 횟수를 줄여 보세요."],
+    food:  ["하루 한 끼는 채소·두부·콩 중심 메뉴로 바꿔 보세요.", "배달 대신 포장해 오거나 다회용기를 이용해 보세요.", "먹을 만큼만 담아 음식물 쓰레기를 줄여 보세요."],
+    power: ["에어컨은 26℃, 난방은 20℃ 정도로 적정 온도를 지켜 보세요.", "쓰지 않는 전자기기는 플러그를 뽑거나 멀티탭을 꺼 주세요.", "화면 밝기를 낮추고 사용 시간을 정해 두세요."],
+    goods: ["텀블러와 장바구니를 가방에 늘 넣어 다녀 보세요.", "배달·포장 때 ‘일회용 수저 안 받기’를 선택해 보세요.", "플라스틱은 깨끗이 헹궈 분리배출해 주세요."]
+  };
+  const PLEDGES = ["텀블러·장바구니 사용하기", "가까운 거리는 걷거나 대중교통 이용하기", "안 쓰는 전기 플러그 뽑기", "한 끼는 채식으로 먹기", "음식 남기지 않기"];
+  const MISSIONS = [
+    "오늘은 텀블러로 음료를 마셔 보세요 🥤",
+    "엘리베이터 대신 계단을 이용해 보세요 🚶",
+    "점심 한 끼를 채식 메뉴로 골라 보세요 🥗",
+    "외출 전 멀티탭 전원을 꺼 보세요 🔌",
+    "배달 주문 시 일회용 수저를 빼 보세요 🥢",
+    "가까운 곳은 걸어서 다녀와 보세요 👟",
+    "냉장고 속 재료로 남김없이 한 끼 만들어 보세요 🍳"
+  ];
+
+  // ================= 공통 유틸 =================
+  const $ = id => document.getElementById(id);
+  const STORE_KEY = "carbonDiet.v2";
+  let mem = { records: {}, quizBest: 0 };
+  function load() {
+    try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : { records: {}, quizBest: 0 }; }
+    catch (e) { return mem; }
+  }
+  function save(data) {
+    mem = data;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+  }
+  function dateKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function shiftDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return dateKey(d); }
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  const fmt = n => (Math.round(n * 10) / 10).toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+
+  // ================= 탭 =================
+  function openTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+    if (name === "sim") renderSim();
+    if (name === "challenge") renderChallenge();
+    if (name === "quiz" && !quiz.started) renderQuizStart();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => openTab(t.dataset.tab)));
+
+  // ================= 오늘의 미션 =================
+  (function () {
+    const d = new Date();
+    const idx = (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % MISSIONS.length;
+    $("mission").textContent = MISSIONS[idx];
+  })();
+
+  // ================= 입력 =================
+  Object.keys(ITEMS).forEach(id => {
+    const input = $(id), out = $(id + "Out");
+    const upd = () => out.textContent = `${input.value} ${ITEMS[id].unit}`;
+    input.addEventListener("input", upd); upd();
+  });
+  function readInputs() { const o = {}; Object.keys(ITEMS).forEach(k => o[k] = Number($(k).value)); return o; }
+
+  const checklist = $("checklist");
+  PLEDGES.forEach((p, i) => {
+    const l = document.createElement("label");
+    l.className = "check";
+    l.innerHTML = `<input type="checkbox" data-i="${i}"><span>${p}</span>`;
+    checklist.appendChild(l);
+  });
+  const getPledges = () => [...checklist.querySelectorAll("input:checked")].map(c => +c.dataset.i);
+  const setPledges = list => checklist.querySelectorAll("input").forEach(c => c.checked = list.includes(+c.dataset.i));
+
+  // ================= 계산 =================
+  let last = null; // { inputs, total, byCat }
+  function compute(inputs) {
+    const byCat = {}; let total = 0;
+    CATS.forEach(c => {
+      const s = c.fields.reduce((a, f) => a + inputs[f] * ITEMS[f].f, 0);
+      byCat[c.key] = Math.round(s * 100) / 100; total += s;
+    });
+    return { inputs, total: Math.round(total * 100) / 100, byCat };
+  }
+  function gradeOf(t) {
+    if (t < 5) return { text: "🌱 지구 지킴이", cls: "good" };
+    if (t < 12) return { text: "🙂 보통", cls: "mid" };
+    return { text: "🔥 노력 필요", cls: "bad" };
+  }
+
+  function drawDonut(byCat, total) {
+    const svg = $("donutSvg");
+    const R = 80, C = 2 * Math.PI * R;
+    let html = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="#e5e7eb" stroke-width="22"/>`;
+    let offset = 0;
+    if (total > 0) {
+      CATS.forEach(c => {
+        const frac = byCat[c.key] / total;
+        if (frac <= 0) return;
+        const len = frac * C;
+        html += `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${c.color}" stroke-width="22"
+          stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}"/>`;
+        offset += len;
+      });
+    }
+    svg.innerHTML = html;
+  }
+
+  function renderResult(r) {
+    $("resultCard").classList.remove("hidden");
+    $("tipCard").classList.remove("hidden");
+    $("totalNum").textContent = r.total.toFixed(1);
+    const g = gradeOf(r.total);
+    $("grade").textContent = g.text; $("grade").className = "grade " + g.cls;
+    drawDonut(r.byCat, r.total);
+
+    const max = Math.max(...Object.values(r.byCat), 0.01);
+    $("legend").innerHTML = CATS.map(c => {
+      const v = r.byCat[c.key], pct = r.total > 0 ? Math.round(v / r.total * 100) : 0;
+      return `<div class="legend-row"><span class="dot" style="background:${c.color}"></span><span>${c.name}</span>
+        <div class="track"><div class="fill" data-w="${v / max * 100}" style="background:${c.color}"></div></div>
+        <span class="val">${v.toFixed(1)}kg · ${pct}%</span></div>`;
+    }).join("");
+    requestAnimationFrame(() => document.querySelectorAll("#legend .fill").forEach(f => f.style.width = f.dataset.w + "%"));
+
+    $("eqYear").textContent = `${fmt(r.total * 365)}kg`;
+    $("eqCar").textContent = `${fmt(r.total / ITEMS.car.f)}km`;
+    $("eqCup").textContent = `${fmt(r.total / ITEMS.cup.f)}개`;
+
+    const tipsEl = $("tips"); tipsEl.innerHTML = "";
+    if (r.total === 0) { $("tipIntro").textContent = "입력한 배출이 없어요. 슬라이더로 오늘 하루를 입력해 보세요!"; return; }
+    const top = Object.entries(r.byCat).sort((a, b) => b[1] - a[1])[0][0];
+    $("tipIntro").textContent = `오늘은 ${CATS.find(c => c.key === top).name} 항목의 배출이 가장 많았어요. 이렇게 줄여 볼까요?`;
+    TIPS[top].forEach(t => { const li = document.createElement("li"); li.textContent = t; tipsEl.appendChild(li); });
+  }
+
+  $("calcBtn").addEventListener("click", () => {
+    last = compute(readInputs());
+    renderResult(last);
+    $("saveBtn").disabled = false;
+    $("saveMsg").textContent = "다짐을 체크하고 ‘오늘 기록 저장’을 누르면 7일 챌린지에 반영돼요.";
+    $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("goSim").addEventListener("click", () => openTab("sim"));
+
+  // ================= 결과 복사 =================
+  $("copyBtn").addEventListener("click", async () => {
+    if (!last) return;
+    const lines = [
+      "🌱 [탄소 다이어트] 오늘 나의 탄소발자국",
+      `총 ${last.total.toFixed(1)}kg CO₂e · ${gradeOf(last.total).text}`,
+      ...CATS.map(c => `${c.name} ${last.byCat[c.key].toFixed(1)}kg`),
+      "너도 계산해 봐 👉 " + location.href
+    ];
+    const text = lines.join("\n");
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      try {
+        const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+        ta.select(); ok = document.execCommand("copy"); ta.remove();
+      } catch (e2) { ok = false; }
+    }
+    toast(ok ? "결과를 복사했어요! 친구에게 붙여넣어 공유해 보세요." : "복사가 지원되지 않는 환경이에요.");
+  });
+
+  // ================= 기록 저장 =================
+  $("saveBtn").addEventListener("click", () => {
+    if (!last) return;
+    const data = load();
+    const k = dateKey();
+    const existed = !!data.records[k];
+    data.records[k] = { total: last.total, byCat: last.byCat, pledges: getPledges(), at: new Date().toISOString() };
+    const ok = save(data);
+    $("saveMsg").textContent = (existed ? "오늘 기록을 새로 덮어썼어요! " : "오늘 기록을 저장했어요! ") +
+      (ok ? "‘7일 챌린지’ 탭에서 변화를 확인해 보세요." : "(이 브라우저에서는 저장이 제한되어 새로고침하면 사라질 수 있어요.)");
+    toast("💾 오늘 기록 저장 완료!");
+  });
+
+  // ================= 시뮬레이터 =================
+  const ACTIONS = [
+    { id: "a1", text: "자동차 이동의 절반을 버스·지하철로", calc: i => i.car / 2 * (ITEMS.car.f - ITEMS.transit.f) },
+    { id: "a2", text: "고기 메뉴 1끼를 채식으로", calc: i => Math.min(i.meat, 1) * (ITEMS.meat.f - ITEMS.veg.f) },
+    { id: "a3", text: "배달 1회를 직접 포장으로", calc: i => Math.min(i.delivery, 1) * ITEMS.delivery.f },
+    { id: "a4", text: "냉난방 1시간 줄이기", calc: i => Math.min(i.hvac, 1) * ITEMS.hvac.f },
+    { id: "a5", text: "전자기기 사용 1시간 줄이기", calc: i => Math.min(i.device, 1) * ITEMS.device.f },
+    { id: "a6", text: "일회용 컵 대신 텀블러 사용", calc: i => i.cup * ITEMS.cup.f },
+    { id: "a7", text: "플라스틱 포장·비닐 절반 줄이기", calc: i => i.plastic / 2 * ITEMS.plastic.f }
+  ];
+  const simOn = new Set();
+  function renderSim() {
+    const body = $("simBody");
+    if (!last) {
+      body.innerHTML = `<div class="empty">아직 오늘의 배출량이 없어요.<br>‘계산하기’ 탭에서 먼저 계산해 주세요.<br><br>
+        <button class="btn btn-main" id="simGo">계산하러 가기</button></div>`;
+      $("simGo").addEventListener("click", () => openTab("calc"));
+      return;
+    }
+    const usable = ACTIONS.map(a => ({ ...a, save: Math.round(a.calc(last.inputs) * 100) / 100 }));
+    body.innerHTML = usable.map(a => `
+      <label class="opt ${simOn.has(a.id) && a.save > 0 ? "on" : ""}" ${a.save <= 0 ? 'style="opacity:.5"' : ""}>
+        <input type="checkbox" data-id="${a.id}" ${simOn.has(a.id) && a.save > 0 ? "checked" : ""} ${a.save <= 0 ? "disabled" : ""}>
+        <span class="t">${a.text}${a.save <= 0 ? ' <small style="color:var(--sub)">(오늘 해당 없음)</small>' : ""}</span>
+        <span class="s">-${a.save.toFixed(2)}kg</span>
+      </label>`).join("") + `<div id="simResult"></div>`;
+    body.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () => {
+      cb.checked ? simOn.add(cb.dataset.id) : simOn.delete(cb.dataset.id);
+      cb.closest(".opt").classList.toggle("on", cb.checked);
+      updateSim(usable);
+    }));
+    updateSim(usable);
+  }
+  function updateSim(usable) {
+    const saved = usable.filter(a => simOn.has(a.id) && a.save > 0).reduce((s, a) => s + a.save, 0);
+    const after = Math.max(last.total - saved, 0);
+    const pct = last.total > 0 ? Math.round(saved / last.total * 100) : 0;
+    $("simResult").innerHTML = `
+      <div class="compare">
+        <div class="box"><div class="k">지금</div><div class="v">${last.total.toFixed(1)}kg</div></div>
+        <div class="arrow">➜</div>
+        <div class="box after"><div class="k">바꾸면</div><div class="v">${after.toFixed(1)}kg</div></div>
+      </div>
+      <div class="save-strip">${saved > 0
+        ? `하루 ${saved.toFixed(2)}kg (${pct}%) 감소 · 1년 동안 실천하면 약 ${fmt(saved * 365)}kg을 줄일 수 있어요!`
+        : "위에서 실천할 항목을 골라 보세요."}</div>`;
+  }
+
+  // ================= 챌린지 & 배지 =================
+  function streakOf(records) {
+    let s = 0, i = records[dateKey()] ? 0 : -1;
+    while (records[shiftDays(i)]) { s++; i--; }
+    return s;
+  }
+  function badgeList(data) {
+    const recs = data.records, keys = Object.keys(recs).sort();
+    const first = keys.length ? recs[keys[0]].total : 0;
+    const latest = keys.length ? recs[keys[keys.length - 1]].total : 0;
+    const reduction = keys.length >= 2 && first > 0 ? (first - latest) / first : 0;
+    const allPledges = keys.some(k => (recs[k].pledges || []).length === PLEDGES.length);
+    const anyGreen = keys.some(k => recs[k].total < 5);
+    return [
+      { e: "🌱", n: "첫 걸음", h: "첫 기록 저장", ok: keys.length >= 1 },
+      { e: "🔥", n: "3일 연속", h: "3일 연속 기록", ok: streakOf(recs) >= 3 },
+      { e: "🏆", n: "7일 완주", h: "7일 기록 달성", ok: keys.length >= 7 },
+      { e: "📉", n: "10% 감축", h: "첫 기록 대비 10%↓", ok: reduction >= 0.1 },
+      { e: "🛡️", n: "지구 지킴이", h: "하루 5kg 미만", ok: anyGreen },
+      { e: "✅", n: "다짐 왕", h: "다짐 5개 모두 체크", ok: allPledges },
+      { e: "🧠", n: "기후 박사", h: "퀴즈 5문제 모두 정답", ok: (data.quizBest || 0) >= 5 }
+    ];
+  }
+  function renderChallenge() {
+    const data = load(), recs = data.records, keys = Object.keys(recs).sort();
+    const body = $("challengeBody");
+    $("resetBtn").disabled = keys.length === 0 && !(data.quizBest > 0);
+    if (!keys.length) {
+      body.innerHTML = `<div class="empty">🌱 아직 기록이 없어요.<br>‘계산하기’ 탭에서 계산하고 오늘 기록을 저장해 보세요!</div>`;
+    } else {
+      const days = []; for (let i = -6; i <= 0; i++) days.push(shiftDays(i));
+      const today = dateKey();
+      const first = recs[keys[0]].total, lastKey = keys[keys.length - 1], latest = recs[lastKey].total;
+      let chg = "-", cls = "";
+      if (keys.length >= 2 && first > 0) {
+        const c = Math.round((first - latest) / first * 100);
+        if (c > 0) { chg = `▼ ${c}%`; cls = "down"; } else if (c < 0) { chg = `▲ ${-c}%`; cls = "up"; } else chg = "0%";
+      }
+      const done = Math.min(keys.length, 7);
+      const maxV = Math.max(...days.map(d => recs[d] ? recs[d].total : 0), 0.01);
+      body.innerHTML = `
+        ${keys.length >= 7 ? `<div class="congrats">🎉 7일 챌린지 달성! 지구를 위한 작은 습관이 시작됐어요.</div>` : ""}
+        <div class="grid3">
+          <div class="stat"><div class="k">챌린지 진행</div><div class="v">${done}/7일</div></div>
+          <div class="stat"><div class="k">첫 기록 대비 변화</div><div class="v ${cls}">${chg}</div></div>
+          <div class="stat"><div class="k">연속 기록</div><div class="v">${streakOf(recs)}일 🔥</div></div>
+        </div>
+        <div class="progress"><div id="prog" style="width:0"></div></div>
+        <div class="src">${done >= 7 ? "목표 달성!" : `완주까지 ${7 - done}일 남았어요`}</div>
+        <div class="week">${days.map(d => {
+          const r = recs[d], h = r ? Math.max(r.total / maxV * 100, 3) : 0;
+          return `<div class="wcol"><div class="v">${r ? r.total.toFixed(1) : ""}</div>
+            <div class="b ${d === today ? "today" : ""}" style="height:${h}%"></div></div>`;
+        }).join("")}</div>
+        <div class="wlabels">${days.map(d => { const [, m, dd] = d.split("-"); return `<span>${d === today ? "오늘" : `${+m}/${+dd}`}</span>`; }).join("")}</div>
+        <p class="src" style="margin:10px 0 0">* 첫 기록(${keys[0]})과 가장 최근 기록(${lastKey})을 비교해요. ▼는 감소, ▲는 증가예요.</p>`;
+      requestAnimationFrame(() => { const p = $("prog"); if (p) p.style.width = (done / 7 * 100) + "%"; });
+      if (recs[today]) setPledges(recs[today].pledges || []);
+    }
+    $("badges").innerHTML = badgeList(data).map(b => `
+      <div class="badge ${b.ok ? "" : "locked"}"><div class="e">${b.e}</div><div class="n">${b.n}</div><div class="h">${b.h}</div></div>`).join("");
+  }
+  $("resetBtn").addEventListener("click", () => $("confirmBox").classList.remove("hidden"));
+  $("confirmNo").addEventListener("click", () => $("confirmBox").classList.add("hidden"));
+  $("confirmYes").addEventListener("click", () => {
+    mem = { records: {}, quizBest: 0 };
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    $("confirmBox").classList.add("hidden");
+    setPledges([]);
+    renderChallenge();
+    toast("기록을 초기화했어요.");
+  });
+
+  // ================= 퀴즈 =================
+  const QUIZ = [
+    { q: "유엔 지속가능발전목표(SDGs)는 모두 몇 개의 목표로 이루어져 있을까요?", c: ["8개", "12개", "17개", "25개"], a: 2,
+      e: "SDGs는 2015년 유엔에서 채택된 17개 목표예요. 그중 13번이 ‘기후행동’이에요." },
+    { q: "세계기상기구(WMO)에 따르면 2024년 지구 평균기온은 산업화 이전보다 약 몇 ℃ 높았을까요?", c: ["약 0.5℃", "약 1.0℃", "약 1.55℃", "약 3.0℃"], a: 2,
+      e: "2024년은 산업화 이전(1850~1900년) 대비 약 1.55℃ 높아, 관측 이래 가장 더운 해였어요." },
+    { q: "파리협정이 지구 기온 상승을 제한하기 위해 노력하기로 한 목표 온도는?", c: ["1.5℃", "3℃", "4℃", "5℃"], a: 0,
+      e: "파리협정은 기온 상승을 2℃보다 훨씬 낮게 유지하고, 1.5℃로 제한하도록 노력하자고 약속했어요." },
+    { q: "우리나라의 2030 국가 온실가스 감축목표는?", c: ["2018년 대비 10% 감축", "2018년 대비 26% 감축", "2018년 대비 40% 감축", "2018년 대비 80% 감축"], a: 2,
+      e: "2030년까지 2018년 배출량 대비 40%를 줄이는 것이 목표예요." },
+    { q: "이 서비스의 계산 기준으로, 같은 10km를 이동할 때 배출이 더 적은 방법은?", c: ["혼자 자동차 타기", "버스·지하철 타기"], a: 1,
+      e: "이 서비스 기준으로 자동차는 1km당 0.17kg, 버스·지하철은 0.04kg이라 대중교통이 훨씬 적어요." }
+  ];
+  const quiz = { i: 0, score: 0, started: false };
+  function renderQuizStart() {
+    const best = load().quizBest || 0;
+    $("quizBody").innerHTML = `<div class="empty">🧠 총 ${QUIZ.length}문제 · 최고 점수 ${best}/${QUIZ.length}<br><br>
+      <button class="btn btn-main" id="qStart">퀴즈 시작하기</button></div>`;
+    $("qStart").addEventListener("click", () => { quiz.i = 0; quiz.score = 0; quiz.started = true; renderQ(); });
+  }
+  function renderQ() {
+    const item = QUIZ[quiz.i];
+    $("quizBody").innerHTML = `
+      <div class="qbar"><div style="width:${quiz.i / QUIZ.length * 100}%"></div></div>
+      <div class="qnum">문제 ${quiz.i + 1} / ${QUIZ.length}</div>
+      <div class="qtext">${item.q}</div>
+      ${item.c.map((c, idx) => `<button class="choice" data-i="${idx}">${c}</button>`).join("")}
+      <div id="qAfter"></div>`;
+    document.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => answer(+b.dataset.i)));
+  }
+  function answer(pick) {
+    const item = QUIZ[quiz.i];
+    const right = pick === item.a;
+    if (right) quiz.score++;
+    document.querySelectorAll(".choice").forEach(b => {
+      b.disabled = true;
+      const i = +b.dataset.i;
+      if (i === item.a) b.classList.add("correct");
+      else if (i === pick) b.classList.add("wrong");
+    });
+    const lastQ = quiz.i === QUIZ.length - 1;
+    $("qAfter").innerHTML = `<div class="explain"><b>${right ? "⭕ 정답이에요!" : "❌ 아쉬워요!"}</b> ${item.e}</div>
+      <button class="btn btn-main btn-block" id="qNext">${lastQ ? "결과 보기" : "다음 문제"}</button>`;
+    $("qNext").addEventListener("click", () => { if (lastQ) finishQuiz(); else { quiz.i++; renderQ(); } });
+  }
+  function finishQuiz() {
+    const data = load();
+    data.quizBest = Math.max(data.quizBest || 0, quiz.score);
+    save(data);
+    const perfect = quiz.score === QUIZ.length;
+    $("quizBody").innerHTML = `<div class="score"><div class="big">${quiz.score} / ${QUIZ.length}</div>
+      <p>${perfect ? "🎉 만점! ‘기후 박사’ 배지를 받았어요." : "좋아요! 다시 도전해서 만점에 도전해 보세요."}</p>
+      <div class="row-btns" style="justify-content:center">
+        <button class="btn btn-soft" id="qRetry">다시 풀기</button>
+        <button class="btn btn-main" id="qBadge">배지 확인하기</button>
+      </div></div>`;
+    $("qRetry").addEventListener("click", () => { quiz.i = 0; quiz.score = 0; renderQ(); });
+    $("qBadge").addEventListener("click", () => openTab("challenge"));
+  }
+
+  // ================= 계산 기준 표 =================
+  $("factorTable").innerHTML = Object.values(ITEMS).map(it =>
+    `<div class="legend-row" style="grid-template-columns:1fr auto;margin-bottom:6px"><span>${it.label}</span><span class="val">${it.f}kg</span></div>`).join("");
+
+  renderChallenge();
+</script>
+</body>
+</html>
